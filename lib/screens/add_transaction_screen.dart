@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/transaction.dart';
 import '../providers/transaction_provider.dart';
+import '../providers/budget_provider.dart';
+import '../widgets/budget_exceeded_modal.dart';
 
 class AddTransactionScreen extends StatefulWidget {
   const AddTransactionScreen({super.key});
@@ -34,9 +36,54 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   void _submitForm() {
     if (_formKey.currentState!.validate() && _selectedCategory != null) {
+      final amount = double.parse(_amountController.text);
+      
+      if (_selectedType == 'Expense') {
+        final budgetProvider = Provider.of<BudgetProvider>(context, listen: false);
+        final currentLimit = budgetProvider.currentLimit;
+        
+        if (currentLimit > 0) {
+          final newTotalExpenses = budgetProvider.totalExpensesThisMonth + amount;
+          final newPercentage = newTotalExpenses / currentLimit;
+          
+          if (newPercentage >= 1.0) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => const PopScope(
+                canPop: false,
+                child: BudgetExceededModal(),
+              ),
+            );
+            return; // BLOCK the save
+          }
+          
+          if (newPercentage >= 0.8 && newPercentage < 1.0) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                backgroundColor: const Color(0xFFF59E0B),
+                behavior: SnackBarBehavior.floating,
+                content: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: Colors.white),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        "You've used ${(newPercentage * 100).toInt()}% of your monthly budget!",
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+        }
+      }
+
       final newTx = Transaction(
         id: const Uuid().v4(),
-        amount: double.parse(_amountController.text),
+        amount: amount,
         type: _selectedType,
         category: _selectedCategory!,
         dateTime: DateTime.now(),
@@ -44,12 +91,15 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
       Provider.of<TransactionProvider>(context, listen: false).addTransaction(newTx);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Transaction Added Successfully!'),
-          backgroundColor: Color(0xFF10B981),
-        ),
-      );
+      if (_selectedType == 'Income' || Provider.of<BudgetProvider>(context, listen: false).currentLimit <= 0 || (Provider.of<BudgetProvider>(context, listen: false).percentageUsed < 0.8)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Transaction Added Successfully!'),
+            backgroundColor: Color(0xFF10B981),
+          ),
+        );
+      }
+      
       _amountController.clear();
       setState(() {
         _selectedCategory = null;

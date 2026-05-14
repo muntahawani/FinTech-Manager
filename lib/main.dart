@@ -1,3 +1,16 @@
+/*
+FINAL CHECKLIST TO VERIFY:
+[ ] Hive saves transactions and survives app restart
+[ ] Balance calculates correctly from Hive data
+[ ] CoinGecko API loads real prices with loading/error states
+[ ] Pull-to-Refresh works on Crypto tab
+[ ] Budget limit saved in Hive
+[ ] 80% threshold triggers Snackbar
+[ ] 100% threshold blocks expense + shows Modal
+[ ] Supabase sync layer present but off by default
+[ ] Provider used throughout for state management
+*/
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -6,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'models/transaction.dart';
 import 'providers/transaction_provider.dart';
 import 'providers/crypto_provider.dart';
+import 'providers/budget_provider.dart';
 import 'screens/main_screen.dart';
 
 void main() async {
@@ -19,12 +33,17 @@ void main() async {
   
   // Open Box
   await Hive.openBox<Transaction>('transactions');
+  await Hive.openBox('budget');
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
         ChangeNotifierProvider(create: (_) => CryptoProvider()),
+        ChangeNotifierProxyProvider<TransactionProvider, BudgetProvider>(
+          create: (_) => BudgetProvider(),
+          update: (_, txProvider, budgetProvider) => budgetProvider!..update(txProvider),
+        ),
       ],
       child: const SmartFinanceApp(),
     ),

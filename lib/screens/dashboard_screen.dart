@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/transaction_provider.dart';
+import 'budget_settings_screen.dart';
+import '../widgets/budget_progress_bar.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -15,9 +17,11 @@ class DashboardScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(20.0),
               children: [
-                _buildHeader(),
+                _buildHeader(context),
                 const SizedBox(height: 30),
                 _buildBalanceCard(provider),
+                const SizedBox(height: 30),
+                const BudgetProgressBar(),
                 const SizedBox(height: 30),
                 _buildRecentTransactionsHeader(),
                 const SizedBox(height: 16),
@@ -30,7 +34,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -55,12 +59,26 @@ class DashboardScreen extends StatelessWidget {
             ),
           ],
         ),
-        const CircleAvatar(
-          radius: 24,
-          backgroundImage: NetworkImage(
-            'https://i.pravatar.cc/150?img=11',
-          ),
-          backgroundColor: Colors.transparent,
+        Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.settings, color: Color(0xFF1E3A8A)),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const BudgetSettingsScreen()),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+            const CircleAvatar(
+              radius: 24,
+              backgroundImage: NetworkImage(
+                'https://i.pravatar.cc/150?img=11',
+              ),
+              backgroundColor: Colors.transparent,
+            ),
+          ],
         ),
       ],
     );
